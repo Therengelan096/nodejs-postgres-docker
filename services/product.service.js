@@ -1,5 +1,6 @@
-const { faker } = require('@faker-js/faker');
+const { faker } = require('@faker-js/faker/locale/es');
 const boom = require('@hapi/boom');
+const pool = require('../libs/postgres.pool');
 
 class ProductsService {
 
@@ -30,19 +31,17 @@ class ProductsService {
     return newProduct;
   }
 
-  find() {
-    return this.products;
+  async find() {
+    const result = await pool.query('SELECT * FROM products ORDER BY id');
+    return result.rows;
   }
 
   async findOne(id) {
-    const product = this.products.find(item => item.id === id);
-    if (!product) {
+    const result = await pool.query('SELECT * FROM products WHERE id = $1', [id]);
+    if (result.rowCount === 0) {
       throw boom.notFound('product not found');
     }
-    if (product.isBlock) {
-      throw boom.conflict('product is block');
-    }
-    return product;
+    return result.rows[0];
   }
 
   async update(id, changes) {
