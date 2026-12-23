@@ -1,4 +1,5 @@
 const boom = require('@hapi/boom');
+const pool = require('../libs/postgres.pool');
 
 class UserService {
   constructor() {}
@@ -8,11 +9,19 @@ class UserService {
   }
 
   async find() {
-    return [];
+    const result = await pool.query('SELECT id, email, role FROM users ORDER BY id');
+    return result.rows;
   }
 
   async findOne(id) {
-    return { id };
+    const result = await pool.query(
+      'SELECT id, email, role FROM users WHERE id = $1',
+      [id]
+    );
+    if (result.rowCount === 0) {
+      throw boom.notFound('user not found');
+    }
+    return result.rows[0];
   }
 
   async update(id, changes) {
