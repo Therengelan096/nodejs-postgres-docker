@@ -1,6 +1,6 @@
 const { faker } = require('@faker-js/faker/locale/es');
 const boom = require('@hapi/boom');
-const pool = require('../libs/postgres.pool');
+const sequelize = require('../libs/sequelize');
 
 class ProductsService {
 
@@ -32,16 +32,18 @@ class ProductsService {
   }
 
   async find() {
-    const result = await pool.query('SELECT * FROM products ORDER BY id');
-    return result.rows;
+    const query = 'SELECT * FROM products ORDER BY id';
+    const [data] = await sequelize.query(query);
+    return data;
   }
 
   async findOne(id) {
-    const result = await pool.query('SELECT * FROM products WHERE id = $1', [id]);
-    if (result.rowCount === 0) {
+    const query = 'SELECT * FROM products WHERE id = :id';
+    const [data] = await sequelize.query(query, { replacements: { id } });
+    if (data.length === 0) {
       throw boom.notFound('product not found');
     }
-    return result.rows[0];
+    return data[0];
   }
 
   async update(id, changes) {
