@@ -1,37 +1,45 @@
 const boom = require('@hapi/boom');
-const pool = require('../libs/postgres.pool');
+const {models} = require('../libs/sequelize');
+
+function toPublicUser(user) {
+  const result = user.get({ plain: true });
+  delete result.password;
+  return result;
+}
 
 class UserService {
   constructor() {}
 
   async create(data) {
-    return data;
+    const newUser = await models.User.create(data);
+    return toPublicUser(newUser);
   }
 
   async find() {
-    const result = await pool.query('SELECT id, email, role FROM users ORDER BY id');
-    return result.rows;
+    return models.User.findAll({
+      attributes: { exclude: ['password'] },
+    });
   }
 
   async findOne(id) {
-    const result = await pool.query(
-      'SELECT id, email, role FROM users WHERE id = $1',
-      [id]
-    );
-    if (result.rowCount === 0) {
+    const user = await models.User.findByPk(id, {
+      attributes: { exclude: ['password'] },
+    });
+    if (!user) {
       throw boom.notFound('user not found');
     }
-    return result.rows[0];
+    return user;
   }
 
   async update(id, changes) {
-    return {
-      id,
-      changes,
-    };
+    const user = await this.findOne(id);
+    await user.update(changes);
+    return toPublicUser(user);
   }
 
   async delete(id) {
+    const user = await this.findOne(id);
+    await user.destroy();
     return { id };
   }
 }

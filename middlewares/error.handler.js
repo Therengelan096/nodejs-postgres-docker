@@ -1,3 +1,5 @@
+const { UniqueConstraintError, ValidationError } = require('sequelize');
+
 function logErrors (err, req, res, next) {
   console.error(err);
   next(err);
@@ -19,5 +21,24 @@ function boomErrorHandler(err, req, res, next) {
   }
 }
 
+function ormErrorHandler(err, req, res, next) {
+  if (err instanceof UniqueConstraintError) {
+    return res.status(409).json({
+      statusCode: 409,
+      message: err.message,
+      errors: err.errors.map(({ message, path, type }) => ({ message, path, type })),
+    });
+  }
 
-module.exports = { logErrors, errorHandler, boomErrorHandler }
+  if (err instanceof ValidationError) {
+    return res.status(400).json({
+      statusCode: 400,
+      message: err.message,
+      errors: err.errors.map(({ message, path, type }) => ({ message, path, type })),
+    });
+  }
+
+  next(err);
+}
+
+module.exports = { logErrors, errorHandler, boomErrorHandler, ormErrorHandler };
